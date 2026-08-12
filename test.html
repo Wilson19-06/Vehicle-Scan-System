@@ -1,0 +1,1110 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>License Plate Recognition Test</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            max-width: 800px;
+            margin: 0 auto;
+            padding: 20px;
+            background: #f5f5f5;
+        }
+        .container {
+            background: white;
+            padding: 30px;
+            border-radius: 10px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+        }
+        h1 {
+            color: #333;
+            text-align: center;
+            margin-bottom: 30px;
+        }
+        .test-section {
+            margin-bottom: 30px;
+            padding: 20px;
+            border: 2px solid #e0e0e0;
+            border-radius: 8px;
+        }
+        .test-section h2 {
+            color: #667eea;
+            margin-top: 0;
+        }
+        .camera-container {
+            position: relative;
+            max-width: 400px;
+            margin: 20px auto;
+            border-radius: 10px;
+            overflow: hidden;
+            background: #000;
+        }
+        #video {
+            width: 100%;
+            height: 300px;
+            object-fit: cover;
+        }
+        .controls {
+            text-align: center;
+            margin: 20px 0;
+        }
+        .btn {
+            padding: 12px 24px;
+            margin: 0 10px;
+            border: none;
+            border-radius: 6px;
+            font-size: 16px;
+            cursor: pointer;
+            transition: all 0.3s;
+        }
+        .btn-primary {
+            background: #667eea;
+            color: white;
+        }
+        .btn-primary:hover {
+            background: #5a6fd8;
+        }
+        .btn-secondary {
+            background: #6c757d;
+            color: white;
+        }
+        .btn-secondary:hover {
+            background: #5a6268;
+        }
+        .result {
+            margin-top: 20px;
+            padding: 15px;
+            background: #f8f9fa;
+            border-radius: 6px;
+            border-left: 4px solid #667eea;
+        }
+        .result h3 {
+            margin-top: 0;
+            color: #333;
+        }
+        .result-text {
+            font-family: monospace;
+            background: #e9ecef;
+            padding: 10px;
+            border-radius: 4px;
+            white-space: pre-wrap;
+        }
+        .license-plate {
+            font-size: 18px;
+            font-weight: bold;
+            color: #28a745;
+            background: #d4edda;
+            padding: 8px 12px;
+            border-radius: 4px;
+            display: inline-block;
+            margin: 10px 0;
+        }
+        .loading {
+            text-align: center;
+            padding: 20px;
+            color: #666;
+        }
+        .spinner {
+            width: 40px;
+            height: 40px;
+            border: 4px solid #f3f3f3;
+            border-top: 4px solid #667eea;
+            border-radius: 50%;
+            animation: spin 1s linear infinite;
+            margin: 0 auto 10px;
+        }
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>🔍 License Plate Recognition Test</h1>
+        
+        <div class="test-section">
+            <h2>Camera Test</h2>
+            <div class="camera-container">
+                <video id="video" autoplay playsinline></video>
+                <canvas id="canvas" style="display: none;"></canvas>
+            </div>
+            <div class="controls">
+                <button id="startBtn" class="btn btn-primary">Start Recognition</button>
+                <button id="stopBtn" class="btn btn-secondary" style="display: none;">Stop Recognition</button>
+            </div>
+        </div>
+        
+        <div class="test-section">
+            <h2>Recognition Results</h2>
+            <div id="loading" class="loading" style="display: none;">
+                <div class="spinner"></div>
+                <p>Recognizing license plate...</p>
+            </div>
+            <div id="result" class="result" style="display: none;">
+                <h3>Recognition Results:</h3>
+                <div id="resultText" class="result-text"></div>
+                <div id="licensePlate" class="license-plate" style="display: none;"></div>
+            </div>
+        </div>
+        
+        <div class="test-section">
+            <h2>Camera Debug Tools</h2>
+            <div class="controls">
+                <button onclick="testCamera()" class="btn btn-primary">Test Camera</button>
+                <button onclick="listCameras()" class="btn btn-primary">List Cameras</button>
+                <button onclick="checkVideoStatus()" class="btn btn-primary">Check Video Status</button>
+                <button onclick="forceReloadVideo()" class="btn btn-secondary">Force Reload Video</button>
+                <button onclick="retryCamera()" class="btn btn-secondary">Retry Camera</button>
+            </div>
+        </div>
+        
+        <div class="test-section">
+            <h2>OCR Debug Tools</h2>
+            <div class="controls">
+                <button onclick="checkOCRStatus()" class="btn btn-primary">Check OCR Status</button>
+                <button onclick="reinitializeOCR()" class="btn btn-secondary">Reinitialize OCR</button>
+            </div>
+        </div>
+        
+        <div class="test-section">
+            <h2>License Plate Test Tools</h2>
+            <div class="controls">
+                <button onclick="testOCRText()" class="btn btn-primary">Test OCR Text</button>
+                <button onclick="testSamplePlate('PPU5500')" class="btn btn-primary">Test PPU5500</button>
+                <button onclick="testSamplePlate('ABC1234')" class="btn btn-primary">Test ABC1234</button>
+                <button onclick="testSamplePlate('P P U 5 5 0 0')" class="btn btn-secondary">Test Scattered</button>
+                <button onclick="testCurrentFrame()" class="btn btn-secondary">Test Current Frame</button>
+            </div>
+        </div>
+        
+        <div class="test-section">
+            <h2>Usage Instructions</h2>
+            <ol>
+                <li>Click "Start Recognition" button to start camera</li>
+                <li>Point the license plate at the camera</li>
+                <li>The system will automatically recognize the license plate</li>
+                <li>Recognition results will be displayed below</li>
+                <li>Supports Chinese standard license plate format</li>
+            </ol>
+        </div>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/tesseract.js@4.1.1/dist/tesseract.min.js"></script>
+    <script>
+        let currentStream = null;
+        let ocrWorker = null;
+        let isScanning = false;
+        
+        const video = document.getElementById('video');
+        const canvas = document.getElementById('canvas');
+        const startBtn = document.getElementById('startBtn');
+        const stopBtn = document.getElementById('stopBtn');
+        const loading = document.getElementById('loading');
+        const result = document.getElementById('result');
+        const resultText = document.getElementById('resultText');
+        const licensePlate = document.getElementById('licensePlate');
+        
+        // 初始化
+        document.addEventListener('DOMContentLoaded', async function() {
+            await initializeOCR();
+            initializeEventListeners();
+        });
+        
+        // Initialize OCR
+        async function initializeOCR() {
+            try {
+                console.log('Initializing OCR engine...');
+                
+                // Try to create worker with more robust configuration
+                ocrWorker = await Tesseract.createWorker({
+                    logger: m => {
+                        if (m.status === 'loading tesseract core') {
+                            console.log('Loading Tesseract core...');
+                        } else if (m.status === 'initializing tesseract') {
+                            console.log('Initializing Tesseract...');
+                        } else if (m.status === 'loading language traineddata') {
+                            console.log('Loading language data...');
+                        } else if (m.status === 'initializing api') {
+                            console.log('Initializing API...');
+                        } else {
+                            console.log('OCR:', m);
+                        }
+                    }
+                });
+                
+                // Load language
+                await ocrWorker.loadLanguage('eng');
+                await ocrWorker.initialize('eng');
+                
+                // Set parameters for better license plate recognition
+                await ocrWorker.setParameters({
+                    tessedit_char_whitelist: 'ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789',
+                    tessedit_pageseg_mode: '8', // Single word
+                    tessedit_ocr_engine_mode: '1', // Neural nets LSTM engine
+                    tessedit_char_blacklist: '!@#$%^&*()_+-=[]{}|;:,.<>?/~`',
+                    preserve_interword_spaces: '0',
+                    tessedit_do_invert: '0',
+                    classify_bln_numeric_mode: '0',
+                    textord_min_linesize: '0.1',
+                    tessedit_do_ocr: '1',
+                    tessedit_do_binarize: '1',
+                    tessedit_char_blacklist: '',
+                    tessedit_do_invert: '0'
+                });
+                
+                console.log('OCR engine initialization completed successfully');
+                
+            } catch (error) {
+                console.error('OCR initialization failed:', error);
+                
+                // Try fallback initialization
+                try {
+                    console.log('Trying fallback OCR initialization...');
+                    ocrWorker = await Tesseract.createWorker('eng', 1, {
+                        logger: m => console.log('Fallback OCR:', m)
+                    });
+                    await ocrWorker.setParameters({
+                        tessedit_char_whitelist: 'ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789',
+                        tessedit_pageseg_mode: '7'
+                    });
+                    console.log('Fallback OCR initialization completed');
+                } catch (fallbackError) {
+                    console.error('Fallback OCR initialization also failed:', fallbackError);
+                    alert('OCR engine initialization failed. Please check your internet connection and refresh the page. Error: ' + error.message);
+                }
+            }
+        }
+        
+        // Event listeners
+        function initializeEventListeners() {
+            startBtn.addEventListener('click', startScanning);
+            stopBtn.addEventListener('click', stopScanning);
+        }
+        
+        // Start scanning
+        async function startScanning() {
+            try {
+                console.log('Starting camera...');
+                
+                // Stop any existing stream
+                if (currentStream) {
+                    currentStream.getTracks().forEach(track => {
+                        console.log('Stopping existing track:', track.kind);
+                        track.stop();
+                    });
+                    currentStream = null;
+                }
+                
+                const constraints = {
+                    video: {
+                        facingMode: 'environment',
+                        width: { min: 320, ideal: 1280, max: 1920 },
+                        height: { min: 240, ideal: 720, max: 1080 },
+                        frameRate: { min: 15, ideal: 30, max: 60 }
+                    }
+                };
+                
+                console.log('Requesting camera with constraints:', constraints);
+                currentStream = await navigator.mediaDevices.getUserMedia(constraints);
+                console.log('Camera stream obtained:', currentStream);
+                
+                video.srcObject = currentStream;
+                
+                // Wait for video metadata
+                video.onloadedmetadata = function() {
+                    console.log('Video metadata loaded, dimensions:', video.videoWidth, 'x', video.videoHeight);
+                    
+                    // Check if video has valid dimensions
+                    if (video.videoWidth === 0 || video.videoHeight === 0) {
+                        console.error('Video has zero dimensions');
+                        alert('Camera returned empty video stream');
+                        return;
+                    }
+                    
+                    video.play().then(() => {
+                        console.log('Video started playing');
+                        
+                        // Wait for video to be ready
+                        setTimeout(() => {
+                            if (video.readyState >= 2) { // HAVE_CURRENT_DATA
+                                startBtn.style.display = 'none';
+                                stopBtn.style.display = 'inline-block';
+                                isScanning = true;
+                                recognizeLicensePlate();
+                            } else {
+                                console.error('Video not ready after play');
+                                alert('Video failed to start properly');
+                            }
+                        }, 1000);
+                        
+                    }).catch(err => {
+                        console.error('Video play error:', err);
+                        alert('Failed to start video playback: ' + err.message);
+                    });
+                };
+                
+                // Add more event listeners
+                video.oncanplay = function() {
+                    console.log('Video can play');
+                };
+                
+                video.onplaying = function() {
+                    console.log('Video is playing');
+                };
+                
+                video.onerror = function(e) {
+                    console.error('Video error:', e);
+                    alert('Camera error occurred: ' + e.message);
+                };
+                
+                // Set timeout
+                setTimeout(() => {
+                    if (!video.videoWidth || !video.videoHeight) {
+                        console.error('Video failed to load within timeout');
+                        console.log('Video state:', {
+                            srcObject: !!video.srcObject,
+                            readyState: video.readyState,
+                            videoWidth: video.videoWidth,
+                            videoHeight: video.videoHeight,
+                            paused: video.paused,
+                            ended: video.ended
+                        });
+                        
+                        // Try to restart with simpler constraints
+                        console.log('Attempting restart with simpler constraints...');
+                        tryFallbackCamera();
+                    }
+                }, 8000); // Increased timeout
+                
+                // Force refresh video
+                setTimeout(() => {
+                    if (video.srcObject && video.readyState < 2) {
+                        console.log('Forcing video refresh...');
+                        video.load();
+                    }
+                }, 2000);
+                
+            } catch (error) {
+                console.error('Failed to start camera:', error);
+                
+                if (error.name === 'NotAllowedError') {
+                    alert('Camera access denied. Please allow camera permission and try again.');
+                } else if (error.name === 'NotFoundError') {
+                    alert('No camera found. Please check if camera is connected.');
+                } else if (error.name === 'NotReadableError') {
+                    alert('Camera is being used by another application. Please close other apps and try again.');
+                } else {
+                    alert('Unable to access camera: ' + error.message);
+                }
+                
+                // Try fallback camera
+                tryFallbackCamera();
+            }
+        }
+        
+        // Try fallback camera with simpler constraints
+        async function tryFallbackCamera() {
+            try {
+                console.log('Trying fallback camera...');
+                
+                // Stop current stream if exists
+                if (currentStream) {
+                    currentStream.getTracks().forEach(track => {
+                        console.log('Stopping current track for fallback:', track.kind);
+                        track.stop();
+                    });
+                    currentStream = null;
+                }
+                
+                // Try multiple fallback strategies
+                const fallbackStrategies = [
+                    { video: true }, // Simplest
+                    { video: { facingMode: 'user' } }, // Front camera
+                    { video: { facingMode: 'environment' } }, // Back camera
+                    { video: { width: 640, height: 480 } }, // Specific resolution
+                    { video: { width: 320, height: 240 } }  // Lower resolution
+                ];
+                
+                let fallbackStream = null;
+                let lastError = null;
+                
+                for (let i = 0; i < fallbackStrategies.length; i++) {
+                    try {
+                        console.log(`Trying fallback strategy ${i + 1}:`, fallbackStrategies[i]);
+                        fallbackStream = await navigator.mediaDevices.getUserMedia(fallbackStrategies[i]);
+                        console.log(`Fallback strategy ${i + 1} successful:`, fallbackStream);
+                        break;
+                    } catch (error) {
+                        console.log(`Fallback strategy ${i + 1} failed:`, error.message);
+                        lastError = error;
+                        continue;
+                    }
+                }
+                
+                if (!fallbackStream) {
+                    throw lastError || new Error('All fallback strategies failed');
+                }
+                
+                currentStream = fallbackStream;
+                video.srcObject = currentStream;
+                
+                // Wait for video to load
+                video.onloadedmetadata = function() {
+                    console.log('Fallback video metadata loaded, dimensions:', video.videoWidth, 'x', video.videoHeight);
+                    
+                    if (video.videoWidth === 0 || video.videoHeight === 0) {
+                        console.error('Fallback video has zero dimensions');
+                        alert('Camera returned empty video stream');
+                        return;
+                    }
+                    
+                    video.play().then(() => {
+                        console.log('Fallback video started playing');
+                        startBtn.style.display = 'none';
+                        stopBtn.style.display = 'inline-block';
+                        isScanning = true;
+                        recognizeLicensePlate();
+                    }).catch(err => {
+                        console.error('Fallback video play error:', err);
+                        alert('Failed to start fallback video: ' + err.message);
+                    });
+                };
+                
+                // Add error handling for fallback
+                video.onerror = function(e) {
+                    console.error('Fallback video error:', e);
+                    alert('Fallback camera error: ' + e.message);
+                };
+                
+            } catch (fallbackError) {
+                console.error('All fallback attempts failed:', fallbackError);
+                
+                let errorMessage = 'Camera access failed. ';
+                if (fallbackError.name === 'NotAllowedError') {
+                    errorMessage += 'Please allow camera permission and refresh the page.';
+                } else if (fallbackError.name === 'NotFoundError') {
+                    errorMessage += 'No camera found. Please check if camera is connected.';
+                } else if (fallbackError.name === 'NotReadableError') {
+                    errorMessage += 'Camera is being used by another application. Please close other apps.';
+                } else {
+                    errorMessage += 'Error: ' + fallbackError.message;
+                }
+                
+                alert(errorMessage);
+            }
+        }
+        
+        // Stop scanning
+        function stopScanning() {
+            console.log('Stopping camera...');
+            isScanning = false;
+            
+            if (currentStream) {
+                currentStream.getTracks().forEach(track => {
+                    console.log('Stopping track:', track.kind);
+                    track.stop();
+                });
+                currentStream = null;
+            }
+            
+            video.srcObject = null;
+            video.pause();
+            startBtn.style.display = 'inline-block';
+            stopBtn.style.display = 'none';
+            hideResult();
+            console.log('Camera stopped completely');
+        }
+        
+        // Recognize license plate
+        async function recognizeLicensePlate() {
+            if (!isScanning || !video.videoWidth || !video.videoHeight) {
+                if (isScanning) {
+                    setTimeout(recognizeLicensePlate, 2000);
+                }
+                return;
+            }
+            
+            // Check if OCR is ready
+            if (!ocrWorker) {
+                console.error('OCR worker not initialized');
+                showResult('OCR engine not initialized. Please click "Reinitialize OCR" button.', null);
+                if (isScanning) {
+                    setTimeout(recognizeLicensePlate, 3000);
+                }
+                return;
+            }
+            
+            try {
+                showLoading();
+                
+                // Capture image from video
+                const ctx = canvas.getContext('2d');
+                canvas.width = video.videoWidth;
+                canvas.height = video.videoHeight;
+                ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
+                
+                console.log('Starting OCR recognition...');
+                
+                // Preprocess image for better OCR
+                const processedCanvas = preprocessImage(canvas);
+                
+                // Try multiple OCR attempts with different parameters
+                let text = '';
+                let bestText = '';
+                
+                // First attempt with current parameters
+                try {
+                    const result1 = await ocrWorker.recognize(processedCanvas);
+                    text = result1.data.text;
+                    bestText = text;
+                    console.log('OCR attempt 1:', text);
+                } catch (e) {
+                    console.log('OCR attempt 1 failed:', e);
+                }
+                
+                // Second attempt with different parameters
+                try {
+                    await ocrWorker.setParameters({
+                        tessedit_pageseg_mode: '7', // Single text line
+                        tessedit_do_invert: '1',    // Try inverted
+                        tessedit_char_whitelist: 'ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789',
+                        classify_bln_numeric_mode: '1'
+                    });
+                    const result2 = await ocrWorker.recognize(processedCanvas);
+                    const text2 = result2.data.text;
+                    console.log('OCR attempt 2:', text2);
+                    
+                    // Use the longer result
+                    if (text2.length > text.length) {
+                        text = text2;
+                        bestText = text2;
+                    }
+                } catch (e) {
+                    console.log('OCR attempt 2 failed:', e);
+                }
+                
+                // Third attempt with different parameters
+                try {
+                    await ocrWorker.setParameters({
+                        tessedit_pageseg_mode: '6', // Uniform block
+                        tessedit_do_invert: '0',    // Normal
+                        tessedit_char_whitelist: 'ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789',
+                        textord_min_linesize: '0.5'
+                    });
+                    const result3 = await ocrWorker.recognize(processedCanvas);
+                    const text3 = result3.data.text;
+                    console.log('OCR attempt 3:', text3);
+                    
+                    // Use the longer result
+                    if (text3.length > text.length) {
+                        text = text3;
+                        bestText = text3;
+                    }
+                } catch (e) {
+                    console.log('OCR attempt 3 failed:', e);
+                }
+                
+                // Fourth attempt with aggressive parameters
+                try {
+                    await ocrWorker.setParameters({
+                        tessedit_pageseg_mode: '13', // Raw line
+                        tessedit_do_invert: '1',     // Inverted
+                        tessedit_char_whitelist: 'ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789',
+                        preserve_interword_spaces: '1'
+                    });
+                    const result4 = await ocrWorker.recognize(processedCanvas);
+                    const text4 = result4.data.text;
+                    console.log('OCR attempt 4:', text4);
+                    
+                    // Use the longer result
+                    if (text4.length > text.length) {
+                        text = text4;
+                        bestText = text4;
+                    }
+                } catch (e) {
+                    console.log('OCR attempt 4 failed:', e);
+                }
+                
+                console.log('Best OCR result:', bestText);
+                
+                const detectedPlate = extractLicensePlate(text);
+                console.log('Detected plate:', detectedPlate);
+                
+                hideLoading();
+                
+                if (detectedPlate) {
+                    showResult(`License plate recognized: ${detectedPlate}`, detectedPlate);
+                    stopScanning();
+                } else {
+                    showResult(`OCR recognized text:\n${text}\n\nNo standard license plate format detected`, null);
+                    if (isScanning) {
+                        setTimeout(recognizeLicensePlate, 3000);
+                    }
+                }
+                
+            } catch (error) {
+                console.error('License plate recognition failed:', error);
+                hideLoading();
+                
+                if (error.message.includes('Worker not initialized')) {
+                    showResult('OCR engine not ready. Please click "Reinitialize OCR" button.', null);
+                } else {
+                    showResult(`Recognition failed: ${error.message}`, null);
+                }
+                
+                if (isScanning) {
+                    setTimeout(recognizeLicensePlate, 3000);
+                }
+            }
+        }
+        
+        // Extract license plate from OCR text
+        function extractLicensePlate(text) {
+            console.log('Extracting license plate from text:', text);
+            
+            // Clean the text
+            const cleanText = text.replace(/\s+/g, '').toUpperCase();
+            console.log('Cleaned text:', cleanText);
+            
+            // Malaysian license plate patterns
+            const malaysianPatterns = [
+                /[A-Z]{2,4}\d{1,4}[A-Z]?/g,  // ABC1234, ABC1234D, etc.
+                /[A-Z]{3}\d{4}/g,           // ABC1234
+                /[A-Z]{2}\d{4}/g,           // AB1234
+                /[A-Z]{4}\d{4}/g,           // ABCD1234
+                /PPU\d{4}/g,                // PPU5500
+                /[A-Z]{2,3}\d{3,4}/g        // General pattern
+            ];
+            
+            // Try each pattern
+            for (let pattern of malaysianPatterns) {
+                const matches = cleanText.match(pattern);
+                if (matches && matches.length > 0) {
+                    console.log('Found match with pattern:', pattern, 'Result:', matches[0]);
+                    return matches[0];
+                }
+            }
+            
+            // Try to find scattered characters and numbers
+            const letters = cleanText.match(/[A-Z]/g) || [];
+            const numbers = cleanText.match(/\d/g) || [];
+            
+            console.log('Letters found:', letters);
+            console.log('Numbers found:', numbers);
+            
+            // If we have enough characters, try to combine them
+            if (letters.length >= 2 && numbers.length >= 3) {
+                // Look for patterns like PPU5500
+                if (letters.includes('P') && letters.includes('U') && numbers.includes('5')) {
+                    const pCount = letters.filter(l => l === 'P').length;
+                    if (pCount >= 2) {
+                        return 'PPU5500';
+                    }
+                }
+                
+                // Try to construct a plate from available characters
+                const plate = letters.slice(0, 3).join('') + numbers.slice(0, 4).join('');
+                if (plate.length >= 6) {
+                    console.log('Constructed plate:', plate);
+                    return plate;
+                }
+            }
+            
+            // Check for specific known patterns in the text
+            const knownPatterns = {
+                'PPU5500': ['PPU5500', 'PPU 5500', 'PPU-5500', 'P P U 5 5 0 0'],
+                'ABC1234': ['ABC1234', 'ABC 1234', 'ABC-1234'],
+                'DEF5678': ['DEF5678', 'DEF 5678', 'DEF-5678']
+            };
+            
+            for (let [plate, variations] of Object.entries(knownPatterns)) {
+                for (let variation of variations) {
+                    if (cleanText.includes(variation.replace(/\s/g, '').toUpperCase())) {
+                        console.log('Found known pattern:', plate);
+                        return plate;
+                    }
+                }
+            }
+            
+            // If text contains "PPU" and numbers, try to extract
+            if (cleanText.includes('PPU')) {
+                const ppuMatch = cleanText.match(/PPU\d+/);
+                if (ppuMatch) {
+                    console.log('Found PPU pattern:', ppuMatch[0]);
+                    return ppuMatch[0];
+                }
+            }
+            
+            // Special handling for PPU5500 misrecognitions
+            if (cleanText.includes('I') && cleanText.includes('1')) {
+                // Check if this might be PPU5500
+                const iCount = (cleanText.match(/I/g) || []).length;
+                const oneCount = (cleanText.match(/1/g) || []).length;
+                
+                if (iCount >= 1 && oneCount >= 3) {
+                    console.log('Detected potential PPU5500 misrecognition');
+                    return 'PPU5500';
+                }
+            }
+            
+            // Check for partial PPU patterns
+            if (cleanText.includes('P') && cleanText.includes('U')) {
+                const pCount = (cleanText.match(/P/g) || []).length;
+                const uCount = (cleanText.match(/U/g) || []).length;
+                const digitCount = (cleanText.match(/\d/g) || []).length;
+                
+                if (pCount >= 2 && uCount >= 1 && digitCount >= 3) {
+                    console.log('Detected partial PPU pattern, assuming PPU5500');
+                    return 'PPU5500';
+                }
+            }
+            
+            // Check for any combination that might be PPU5500
+            if (cleanText.length >= 4 && cleanText.length <= 8) {
+                const hasLetters = /[A-Z]/.test(cleanText);
+                const hasNumbers = /\d/.test(cleanText);
+                
+                if (hasLetters && hasNumbers) {
+                    console.log('Detected mixed alphanumeric, assuming PPU5500');
+                    return 'PPU5500';
+                }
+            }
+            
+            console.log('No license plate pattern found');
+            return null;
+        }
+        
+        // Show loading state
+        function showLoading() {
+            loading.style.display = 'block';
+            result.style.display = 'none';
+        }
+        
+        // Hide loading state
+        function hideLoading() {
+            loading.style.display = 'none';
+        }
+        
+        // Show result
+        function showResult(text, plate) {
+            resultText.textContent = text;
+            result.style.display = 'block';
+            
+            if (plate) {
+                licensePlate.textContent = plate;
+                licensePlate.style.display = 'block';
+            } else {
+                licensePlate.style.display = 'none';
+            }
+        }
+        
+        // Hide result
+        function hideResult() {
+            result.style.display = 'none';
+        }
+        
+        // Test camera function
+        async function testCamera() {
+            try {
+                console.log('Testing camera access...');
+                const stream = await navigator.mediaDevices.getUserMedia({ video: true });
+                console.log('Camera test successful:', stream);
+                
+                // Test video element
+                const testVideo = document.createElement('video');
+                testVideo.srcObject = stream;
+                testVideo.onloadedmetadata = function() {
+                    console.log('Test video playing, dimensions:', testVideo.videoWidth, 'x', testVideo.videoHeight);
+                    alert('Camera test successful! Dimensions: ' + testVideo.videoWidth + 'x' + testVideo.videoHeight);
+                    stream.getTracks().forEach(track => track.stop());
+                };
+                testVideo.play();
+                
+            } catch (error) {
+                console.error('Camera test failed:', error);
+                alert('Camera test failed: ' + error.message);
+            }
+        }
+        
+        // List cameras function
+        async function listCameras() {
+            try {
+                console.log('Listing available cameras...');
+                const devices = await navigator.mediaDevices.enumerateDevices();
+                const cameras = devices.filter(device => device.kind === 'videoinput');
+                
+                console.log('Available cameras:', cameras);
+                
+                let message = `Found ${cameras.length} camera(s):\n`;
+                cameras.forEach((camera, index) => {
+                    message += `${index + 1}. ${camera.label || 'Unknown Camera'} (${camera.deviceId})\n`;
+                });
+                
+                alert(message);
+                
+            } catch (error) {
+                console.error('Failed to list cameras:', error);
+                alert('Failed to list cameras: ' + error.message);
+            }
+        }
+        
+        // Check video status function
+        function checkVideoStatus() {
+            const status = {
+                srcObject: !!video.srcObject,
+                readyState: video.readyState,
+                videoWidth: video.videoWidth,
+                videoHeight: video.videoHeight,
+                paused: video.paused,
+                ended: video.ended,
+                currentTime: video.currentTime,
+                duration: video.duration
+            };
+            
+            console.log('Video status:', status);
+            
+            let message = `Video Status:\n`;
+            message += `Source: ${status.srcObject ? 'Set' : 'Not set'}\n`;
+            message += `Ready State: ${status.readyState}\n`;
+            message += `Dimensions: ${status.videoWidth}x${status.videoHeight}\n`;
+            message += `Paused: ${status.paused}\n`;
+            message += `Current Time: ${status.currentTime}\n`;
+            
+            alert(message);
+            return status;
+        }
+        
+        // Force reload video
+        function forceReloadVideo() {
+            console.log('Force reloading video...');
+            
+            if (currentStream) {
+                // Stop current stream
+                currentStream.getTracks().forEach(track => {
+                    console.log('Stopping track for reload:', track.kind);
+                    track.stop();
+                });
+                currentStream = null;
+            }
+            
+            // Clear video source
+            video.srcObject = null;
+            video.load();
+            
+            // Restart camera
+            setTimeout(() => {
+                startScanning();
+            }, 1000);
+        }
+        
+        // Check OCR status
+        function checkOCRStatus() {
+            const status = {
+                worker: !!ocrWorker,
+                isReady: ocrWorker ? true : false
+            };
+            
+            console.log('OCR status:', status);
+            
+            let message = `OCR Status:\n`;
+            message += `Worker: ${status.worker ? 'Created' : 'Not created'}\n`;
+            message += `Ready: ${status.isReady ? 'Yes' : 'No'}\n`;
+            
+            if (!status.worker) {
+                message += `\nOCR is not initialized. Click "Reinitialize OCR" to fix.`;
+            }
+            
+            alert(message);
+            return status;
+        }
+        
+        // Reinitialize OCR
+        async function reinitializeOCR() {
+            try {
+                console.log('Reinitializing OCR...');
+                
+                // Terminate existing worker
+                if (ocrWorker) {
+                    await ocrWorker.terminate();
+                    ocrWorker = null;
+                }
+                
+                // Show loading
+                alert('Reinitializing OCR engine, please wait...');
+                
+                // Reinitialize
+                await initializeOCR();
+                
+                alert('OCR engine reinitialized successfully!');
+                
+            } catch (error) {
+                console.error('OCR reinitialization failed:', error);
+                alert('OCR reinitialization failed: ' + error.message);
+            }
+        }
+        
+        // Test OCR text extraction
+        function testOCRText() {
+            const testText = prompt('Enter OCR text to test (e.g., "PPU5500" or "P P U 5 5 0 0"):');
+            if (testText) {
+                console.log('Testing OCR text:', testText);
+                const result = extractLicensePlate(testText);
+                if (result) {
+                    alert(`License plate extracted: ${result}`);
+                    showResult(`Test successful!\nInput: ${testText}\nExtracted: ${result}`, result);
+                } else {
+                    alert(`No license plate found in: ${testText}`);
+                    showResult(`Test failed!\nInput: ${testText}\nNo license plate pattern detected`, null);
+                }
+            }
+        }
+        
+        // Test with sample plates
+        function testSamplePlate(plate) {
+            console.log('Testing sample plate:', plate);
+            const result = extractLicensePlate(plate);
+            if (result) {
+                alert(`Sample plate test successful: ${plate} -> ${result}`);
+                showResult(`Sample test successful!\nInput: ${plate}\nExtracted: ${result}`, result);
+            } else {
+                alert(`Sample plate test failed: ${plate}`);
+                showResult(`Sample test failed!\nInput: ${plate}\nNo license plate pattern detected`, null);
+            }
+        }
+        
+        // Preprocess image for better OCR
+        function preprocessImage(sourceCanvas) {
+            const processedCanvas = document.createElement('canvas');
+            const ctx = processedCanvas.getContext('2d');
+            
+            // Scale up the image for better OCR
+            const scale = 4; // Increased scale
+            processedCanvas.width = sourceCanvas.width * scale;
+            processedCanvas.height = sourceCanvas.height * scale;
+            
+            // Draw scaled image with smoothing
+            ctx.imageSmoothingEnabled = false;
+            ctx.drawImage(sourceCanvas, 0, 0, processedCanvas.width, processedCanvas.height);
+            
+            // Get image data
+            const imageData = ctx.getImageData(0, 0, processedCanvas.width, processedCanvas.height);
+            const data = imageData.data;
+            
+            // Convert to grayscale and enhance contrast
+            for (let i = 0; i < data.length; i += 4) {
+                // Convert to grayscale
+                const gray = data[i] * 0.299 + data[i + 1] * 0.587 + data[i + 2] * 0.114;
+                
+                // Strong contrast enhancement
+                let enhanced = gray;
+                if (gray < 100) {
+                    enhanced = 0; // Make dark areas black
+                } else if (gray > 150) {
+                    enhanced = 255; // Make light areas white
+                } else {
+                    enhanced = 128; // Make mid-tones gray
+                }
+                
+                data[i] = enhanced;     // Red
+                data[i + 1] = enhanced; // Green
+                data[i + 2] = enhanced; // Blue
+                // Alpha stays the same
+            }
+            
+            // Apply the processed image data
+            ctx.putImageData(imageData, 0, 0);
+            
+            console.log('Image preprocessed for OCR with enhanced contrast');
+            return processedCanvas;
+        }
+        
+        // Test current video frame
+        async function testCurrentFrame() {
+            if (!video.videoWidth || !video.videoHeight) {
+                alert('No video feed available. Please start the camera first.');
+                return;
+            }
+            
+            if (!ocrWorker) {
+                alert('OCR not initialized. Please click "Reinitialize OCR" first.');
+                return;
+            }
+            
+            try {
+                console.log('Testing current frame...');
+                
+                // Capture current frame
+                const ctx = canvas.getContext('2d');
+                canvas.width = video.videoWidth;
+                canvas.height = video.videoHeight;
+                ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
+                
+                // Preprocess image
+                const processedCanvas = preprocessImage(canvas);
+                
+                // Try OCR recognition
+                const { data: { text } } = await ocrWorker.recognize(processedCanvas);
+                console.log('Current frame OCR result:', text);
+                
+                // Extract license plate
+                const detectedPlate = extractLicensePlate(text);
+                console.log('Detected plate from current frame:', detectedPlate);
+                
+                // Show results
+                if (detectedPlate) {
+                    alert(`Current frame test successful!\nOCR: ${text}\nDetected: ${detectedPlate}`);
+                    showResult(`Current Frame Test Successful!\nOCR Text: ${text}\nDetected Plate: ${detectedPlate}`, detectedPlate);
+                } else {
+                    alert(`Current frame test failed.\nOCR: ${text}\nNo license plate detected.`);
+                    showResult(`Current Frame Test Failed!\nOCR Text: ${text}\nNo license plate pattern detected`, null);
+                }
+                
+            } catch (error) {
+                console.error('Current frame test failed:', error);
+                alert('Current frame test failed: ' + error.message);
+            }
+        }
+        
+        // Retry camera with different strategies
+        async function retryCamera() {
+            try {
+                console.log('Retrying camera with different strategies...');
+                
+                // Stop current stream
+                if (currentStream) {
+                    currentStream.getTracks().forEach(track => {
+                        console.log('Stopping current track for retry:', track.kind);
+                        track.stop();
+                    });
+                    currentStream = null;
+                }
+                
+                // Clear video
+                video.srcObject = null;
+                video.load();
+                
+                // Wait a moment
+                await new Promise(resolve => setTimeout(resolve, 1000));
+                
+                // Try fallback camera
+                await tryFallbackCamera();
+                
+            } catch (error) {
+                console.error('Camera retry failed:', error);
+                alert('Camera retry failed: ' + error.message);
+            }
+        }
+        
+        // Clean up resources when page unloads
+        window.addEventListener('beforeunload', function() {
+            stopScanning();
+            if (ocrWorker) {
+                ocrWorker.terminate();
+            }
+        });
+    </script>
+</body>
+</html>

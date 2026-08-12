@@ -1,0 +1,108 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <meta name="theme-color" content="#667eea">
+    <title>AI车牌识别系统</title>
+    <link rel="stylesheet" href="styles.css">
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+</head>
+<body>
+    <div class="container">
+        <header class="header">
+            <h1><i class="fas fa-shield-alt"></i> Security System</h1>
+            <p>Scan license plate or enter owner code to query owner information</p>
+        </header>
+
+        <main class="main-content">
+            <!-- 扫描区域 -->
+            <div class="scan-section">
+                <div class="scan-container">
+                    <div class="camera-container" id="cameraContainer">
+                        <video id="video" playsinline></video>
+                        <canvas id="canvas" style="display: none;"></canvas>
+                        <div class="scan-overlay">
+                            <div class="scan-frame"></div>
+                            <p class="scan-text">Keep plate in the center box — works from farther away</p>
+                        </div>
+                    </div>
+                    
+                    <div class="scan-controls">
+                        <button id="startScan" class="btn btn-primary">
+                            <i class="fas fa-play"></i> Start AI Scan
+                        </button>
+                        <button id="stopScanBtn" class="btn btn-secondary" style="display: none;">
+                            <i class="fas fa-stop"></i> Stop Scan
+                        </button>
+                        
+                    </div>
+                    
+                </div>
+
+                
+
+                <!-- Manual input section -->
+                <div class="manual-input-section">
+                    <div class="divider">
+                        <span>OR</span>
+                    </div>
+                    <div class="manual-input-card">
+                        <h3><i class="fas fa-keyboard"></i> Manual License Plate Input</h3>
+                        <div class="input-group">
+                            <input type="text" id="manualPlateInput" placeholder="Enter license plate (e.g., PPU5500)" maxlength="10" style="padding: 12px; border: 2px solid #ddd; border-radius: 8px; font-size: 16px; width: 250px; text-transform: uppercase;">
+                            <button id="searchPlateBtn" class="btn btn-primary" onclick="searchManualPlate()">
+                                <i class="fas fa-search"></i> Search
+                            </button>
+                        </div>
+                        <p class="input-hint">Enter a license plate number to search for owner information</p>
+                    </div>
+                </div>
+
+                
+            </div>
+
+            <!-- Loading state -->
+            <div id="loading" class="loading" style="display: none;">
+                <div class="spinner"></div>
+                <p>Querying owner information...</p>
+            </div>
+
+            <!-- Error message -->
+            <div id="errorMessage" class="error-message" style="display: none;">
+                <i class="fas fa-exclamation-triangle"></i>
+                <span id="errorText"></span>
+            </div>
+
+            <!-- Owner information display area -->
+            <div id="ownerInfo" class="owner-info" style="display: none;">
+                <!-- Information will be dynamically filled by JavaScript -->
+            </div>
+        </main>
+
+        <!-- Bottom navigation -->
+        <nav class="bottom-nav">
+            <a href="index.html" class="nav-item active">
+                <i class="fas fa-camera"></i>
+                <span>Scan</span>
+            </a>
+            <a href="manage.html" class="nav-item">
+                <i class="fas fa-users"></i>
+                <span>Manage</span>
+            </a>
+            <a href="logs.html" class="nav-item">
+                <i class="fas fa-history"></i>
+                <span>Logs</span>
+            </a>
+        </nav>
+    </div>
+
+    <!-- OCR recognition library -->
+    <script src="https://cdn.jsdelivr.net/npm/tesseract.js@4.1.1/dist/tesseract.min.js"></script>
+    <!-- OpenCV for advanced image processing -->
+    <script async src="https://docs.opencv.org/4.7.0/opencv.js" onload="onOpenCvReady()"></script>
+    <script src="script.js"></script>
+</body>
+</html>

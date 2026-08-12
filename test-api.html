@@ -1,0 +1,129 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>API Test</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            max-width: 800px;
+            margin: 0 auto;
+            padding: 20px;
+            background: #f5f5f5;
+        }
+        .test-section {
+            background: white;
+            padding: 20px;
+            margin: 20px 0;
+            border-radius: 10px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+        }
+        .btn {
+            padding: 10px 20px;
+            margin: 10px 5px;
+            border: none;
+            border-radius: 5px;
+            background: #667eea;
+            color: white;
+            cursor: pointer;
+        }
+        .btn:hover {
+            background: #5a6fd8;
+        }
+        .result {
+            background: #f8f9fa;
+            padding: 15px;
+            border-radius: 5px;
+            margin-top: 10px;
+            white-space: pre-wrap;
+            font-family: monospace;
+        }
+        .error {
+            background: #f8d7da;
+            color: #721c24;
+        }
+        .success {
+            background: #d4edda;
+            color: #155724;
+        }
+    </style>
+</head>
+<body>
+    <h1>API Test Page</h1>
+    
+    <div class="test-section">
+        <h2>Test API Endpoints</h2>
+        <button class="btn" onclick="testGetOwners()">Test Get Owners</button>
+        <button class="btn" onclick="testScanOwner()">Test Scan Owner</button>
+        <button class="btn" onclick="testCreateOwner()">Test Create Owner</button>
+        <div id="result" class="result" style="display: none;"></div>
+    </div>
+
+    <script>
+        function showResult(message, isError = false) {
+            const result = document.getElementById('result');
+            result.textContent = message;
+            result.className = `result ${isError ? 'error' : 'success'}`;
+            result.style.display = 'block';
+        }
+
+        async function testGetOwners() {
+            try {
+                showResult('Testing GET api.php?action=getAllOwners...');
+                const response = await fetch('api.php?action=getAllOwners');
+                const data = await response.json();
+                showResult(`Status: ${response.status}\nResponse: ${JSON.stringify(data, null, 2)}`);
+            } catch (error) {
+                showResult(`Error: ${error.message}`, true);
+            }
+        }
+
+        async function testScanOwner() {
+            try {
+                showResult('Testing POST api.php?action=scanOwner...');
+                const response = await fetch('api.php?action=scanOwner', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                    },
+                    body: JSON.stringify({ code: 'OWNER001' })
+                });
+                const data = await response.json();
+                showResult(`Status: ${response.status}\nResponse: ${JSON.stringify(data, null, 2)}`);
+            } catch (error) {
+                showResult(`Error: ${error.message}`, true);
+            }
+        }
+
+        async function testCreateOwner() {
+            try {
+                showResult('Testing POST api.php?action=createOwner...');
+                const testOwner = {
+                    owner_code: 'TEST001',
+                    name: 'Test Owner',
+                    phone: '13800138000',
+                    id_card: '110101199001011234',
+                    license_plate: '京A99999',
+                    vehicle_type: 'Sedan',
+                    vehicle_color: 'White',
+                    vehicle_brand: 'Toyota',
+                    vehicle_model: 'Camry'
+                };
+                
+                const response = await fetch('api.php?action=createOwner', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                    },
+                    body: JSON.stringify(testOwner)
+                });
+                const data = await response.json();
+                showResult(`Status: ${response.status}\nResponse: ${JSON.stringify(data, null, 2)}`);
+            } catch (error) {
+                showResult(`Error: ${error.message}`, true);
+            }
+        }
+    </script>
+</body>
+</html>

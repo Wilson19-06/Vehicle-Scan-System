@@ -1,0 +1,215 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>车牌二维码生成器</title>
+    <link rel="stylesheet" href="styles.css">
+    <style>
+        .qr-generator {
+            max-width: 600px;
+            margin: 50px auto;
+            padding: 30px;
+            background: white;
+            border-radius: 15px;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.1);
+        }
+        .input-section {
+            margin-bottom: 30px;
+        }
+        .input-section input {
+            width: 100%;
+            padding: 15px;
+            font-size: 18px;
+            border: 2px solid #ddd;
+            border-radius: 8px;
+            text-transform: uppercase;
+        }
+        .qr-display {
+            text-align: center;
+            padding: 30px;
+            background: #f5f5f5;
+            border-radius: 10px;
+            margin: 20px 0;
+        }
+        #qrcode {
+            display: inline-block;
+            padding: 20px;
+            background: white;
+            border-radius: 10px;
+        }
+        .plate-label {
+            font-size: 24px;
+            font-weight: bold;
+            margin-top: 15px;
+            color: #333;
+        }
+        .btn-generate {
+            width: 100%;
+            padding: 15px;
+            font-size: 18px;
+            background: #4CAF50;
+            color: white;
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+            margin-bottom: 10px;
+        }
+        .btn-generate:hover {
+            background: #45a049;
+        }
+        .btn-print {
+            width: 100%;
+            padding: 15px;
+            font-size: 18px;
+            background: #2196F3;
+            color: white;
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+        }
+        .btn-print:hover {
+            background: #0b7dda;
+        }
+        .instructions {
+            background: #e3f2fd;
+            padding: 20px;
+            border-radius: 8px;
+            margin-top: 20px;
+        }
+        .instructions h3 {
+            margin-top: 0;
+            color: #1976d2;
+        }
+        .instructions ol {
+            padding-left: 20px;
+        }
+        .instructions li {
+            margin: 10px 0;
+        }
+        @media print {
+            body * {
+                visibility: hidden;
+            }
+            #printArea, #printArea * {
+                visibility: visible;
+            }
+            #printArea {
+                position: absolute;
+                left: 0;
+                top: 0;
+                width: 100%;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="qr-generator">
+        <h1 style="text-align: center; color: #333;">
+            🚗 车牌二维码生成器
+        </h1>
+        
+        <div class="input-section">
+            <label for="plateInput" style="font-size: 16px; font-weight: bold; display: block; margin-bottom: 10px;">
+                输入车牌号码：
+            </label>
+            <input type="text" id="plateInput" placeholder="例如：PPU5500" maxlength="10">
+        </div>
+        
+        <button class="btn-generate" onclick="generateQR()">
+            生成二维码
+        </button>
+        
+        <div id="qrDisplay" class="qr-display" style="display: none;">
+            <div id="printArea">
+                <div id="qrcode"></div>
+                <div class="plate-label" id="plateLabel"></div>
+                <p style="color: #666; margin-top: 10px;">扫描此二维码以查询车主信息</p>
+            </div>
+            <button class="btn-print" onclick="window.print()">
+                打印二维码标签
+            </button>
+        </div>
+        
+        <div class="instructions">
+            <h3>📋 使用说明</h3>
+            <ol>
+                <li>在上方输入框中输入车牌号码</li>
+                <li>点击"生成二维码"按钮</li>
+                <li>点击"打印二维码标签"打印</li>
+                <li>将打印的二维码贴在车牌附近</li>
+                <li>在主页面使用"扫描二维码"功能即可快速识别</li>
+            </ol>
+            <p style="margin: 15px 0 0 0; color: #666;">
+                💡 提示：二维码包含车牌号码，扫描后会自动查询车主信息，识别率100%！
+            </p>
+        </div>
+        
+        <div style="text-align: center; margin-top: 30px;">
+            <a href="index.html" style="color: #1976d2; text-decoration: none; font-size: 16px;">
+                ← 返回主页面
+            </a>
+        </div>
+    </div>
+
+    <!-- QR Code Library -->
+    <script src="https://cdn.jsdelivr.net/npm/qrcode@1.5.1/build/qrcode.min.js"></script>
+    
+    <script>
+        const plateInput = document.getElementById('plateInput');
+        const qrDisplay = document.getElementById('qrDisplay');
+        const qrcodeDiv = document.getElementById('qrcode');
+        const plateLabel = document.getElementById('plateLabel');
+        
+        // Auto uppercase
+        plateInput.addEventListener('input', function(e) {
+            e.target.value = e.target.value.toUpperCase();
+        });
+        
+        // Generate on Enter key
+        plateInput.addEventListener('keypress', function(e) {
+            if (e.key === 'Enter') {
+                generateQR();
+            }
+        });
+        
+        function generateQR() {
+            const plate = plateInput.value.trim();
+            
+            if (!plate) {
+                alert('请输入车牌号码！');
+                return;
+            }
+            
+            if (!/^[A-Z0-9\s]{3,10}$/.test(plate)) {
+                alert('车牌号码格式不正确！\n只能包含字母、数字和空格（3-10个字符）');
+                return;
+            }
+            
+            // Clear previous QR code
+            qrcodeDiv.innerHTML = '';
+            
+            // Generate new QR code
+            QRCode.toCanvas(plate, {
+                errorCorrectionLevel: 'H',
+                width: 300,
+                margin: 2
+            }, function (error, canvas) {
+                if (error) {
+                    console.error(error);
+                    alert('生成二维码失败：' + error.message);
+                    return;
+                }
+                
+                qrcodeDiv.appendChild(canvas);
+                plateLabel.textContent = plate;
+                qrDisplay.style.display = 'block';
+                
+                // Scroll to QR code
+                qrDisplay.scrollIntoView({ behavior: 'smooth' });
+            });
+        }
+    </script>
+</body>
+</html>
+

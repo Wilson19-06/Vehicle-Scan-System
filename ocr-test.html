@@ -1,0 +1,387 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>OCR Parameter Test</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: 20px;
+            background: #f5f5f5;
+        }
+        .test-section {
+            background: white;
+            padding: 20px;
+            margin: 20px 0;
+            border-radius: 10px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+        }
+        .camera-container {
+            position: relative;
+            width: 100%;
+            max-width: 600px;
+            margin: 20px auto;
+        }
+        video {
+            width: 100%;
+            border-radius: 10px;
+        }
+        canvas {
+            display: none;
+        }
+        .controls {
+            text-align: center;
+            margin: 20px 0;
+        }
+        .btn {
+            padding: 10px 20px;
+            margin: 5px;
+            border: none;
+            border-radius: 5px;
+            background: #667eea;
+            color: white;
+            cursor: pointer;
+        }
+        .btn:hover {
+            background: #5a6fd8;
+        }
+        .param-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 15px;
+            margin: 20px 0;
+        }
+        .param-group {
+            border: 1px solid #ddd;
+            padding: 15px;
+            border-radius: 5px;
+        }
+        .param-group label {
+            display: block;
+            margin-bottom: 5px;
+            font-weight: bold;
+        }
+        .param-group select, .param-group input {
+            width: 100%;
+            padding: 5px;
+            border: 1px solid #ccc;
+            border-radius: 3px;
+        }
+        .result {
+            background: #f8f9fa;
+            padding: 15px;
+            border-radius: 5px;
+            margin: 10px 0;
+            white-space: pre-wrap;
+            font-family: monospace;
+            max-height: 300px;
+            overflow-y: auto;
+        }
+        .test-buttons {
+            display: flex;
+            gap: 10px;
+            flex-wrap: wrap;
+            justify-content: center;
+            margin: 20px 0;
+        }
+        .test-btn {
+            padding: 8px 16px;
+            border: 1px solid #667eea;
+            border-radius: 5px;
+            background: white;
+            color: #667eea;
+            cursor: pointer;
+        }
+        .test-btn:hover {
+            background: #667eea;
+            color: white;
+        }
+    </style>
+</head>
+<body>
+    <h1>OCR Parameter Test</h1>
+    
+    <div class="test-section">
+        <h2>Camera Test</h2>
+        <div class="camera-container">
+            <video id="video" autoplay playsinline></video>
+            <canvas id="canvas"></canvas>
+        </div>
+        <div class="controls">
+            <button id="startBtn" class="btn">Start Camera</button>
+            <button id="captureBtn" class="btn">Capture & Test</button>
+            <button id="stopBtn" class="btn" style="display: none;">Stop Camera</button>
+        </div>
+    </div>
+    
+    <div class="test-section">
+        <h2>OCR Parameters</h2>
+        <div class="param-grid">
+            <div class="param-group">
+                <label>Page Segmentation Mode:</label>
+                <select id="pagesegMode">
+                    <option value="6">6 - Uniform block of text</option>
+                    <option value="7">7 - Single text line</option>
+                    <option value="8">8 - Single character</option>
+                    <option value="13">13 - Raw line</option>
+                </select>
+            </div>
+            <div class="param-group">
+                <label>OCR Engine Mode:</label>
+                <select id="ocrEngineMode">
+                    <option value="0">0 - Legacy only</option>
+                    <option value="1">1 - LSTM only</option>
+                    <option value="2">2 - Legacy + LSTM</option>
+                    <option value="3">3 - Default</option>
+                </select>
+            </div>
+            <div class="param-group">
+                <label>Do Invert:</label>
+                <select id="doInvert">
+                    <option value="0">0 - No invert</option>
+                    <option value="1">1 - Invert</option>
+                </select>
+            </div>
+            <div class="param-group">
+                <label>Min Line Size:</label>
+                <input type="number" id="minLineSize" value="0.5" step="0.1" min="0.1" max="5.0">
+            </div>
+        </div>
+        
+        <div class="test-buttons">
+            <button class="test-btn" onclick="testWithCurrentParams()">Test Current Parameters</button>
+            <button class="test-btn" onclick="testAllModes()">Test All Modes</button>
+            <button class="test-btn" onclick="clearResults()">Clear Results</button>
+        </div>
+    </div>
+    
+    <div class="test-section">
+        <h2>Test Results</h2>
+        <div id="results" class="result">Ready to test...</div>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/tesseract.js@4.1.1/dist/tesseract.min.js"></script>
+    <script>
+        let ocrWorker = null;
+        let stream = null;
+        let testResults = [];
+
+        const video = document.getElementById('video');
+        const canvas = document.getElementById('canvas');
+        const ctx = canvas.getContext('2d');
+        const startBtn = document.getElementById('startBtn');
+        const captureBtn = document.getElementById('captureBtn');
+        const stopBtn = document.getElementById('stopBtn');
+        const results = document.getElementById('results');
+
+        function log(message) {
+            const timestamp = new Date().toLocaleTimeString();
+            results.textContent += `[${timestamp}] ${message}\n`;
+            results.scrollTop = results.scrollHeight;
+        }
+
+        // Initialize OCR
+        async function initOCR() {
+            try {
+                log('Initializing OCR...');
+                ocrWorker = await Tesseract.createWorker({
+                    logger: m => {
+                        if (m.status) {
+                            log(`OCR: ${m.status}`);
+                        }
+                    }
+                });
+                
+                await ocrWorker.loadLanguage('eng');
+                await ocrWorker.initialize('eng');
+                log('OCR initialized successfully');
+            } catch (error) {
+                log('OCR initialization failed: ' + error.message);
+            }
+        }
+
+        // Start camera
+        async function startCamera() {
+            try {
+                stream = await navigator.mediaDevices.getUserMedia({ 
+                    video: { 
+                        facingMode: 'environment',
+                        width: { ideal: 1280 },
+                        height: { ideal: 720 }
+                    } 
+                });
+                video.srcObject = stream;
+                startBtn.style.display = 'none';
+                captureBtn.style.display = 'inline-block';
+                stopBtn.style.display = 'inline-block';
+                log('Camera started');
+            } catch (error) {
+                log('Camera error: ' + error.message);
+            }
+        }
+
+        // Stop camera
+        function stopCamera() {
+            if (stream) {
+                stream.getTracks().forEach(track => track.stop());
+                stream = null;
+            }
+            video.srcObject = null;
+            startBtn.style.display = 'inline-block';
+            captureBtn.style.display = 'none';
+            stopBtn.style.display = 'none';
+            log('Camera stopped');
+        }
+
+        // Capture and test
+        async function captureAndTest() {
+            if (!ocrWorker) {
+                log('OCR not initialized');
+                return;
+            }
+
+            try {
+                log('Capturing frame...');
+                
+                // Scale up for better OCR
+                const scale = 2;
+                canvas.width = video.videoWidth * scale;
+                canvas.height = video.videoHeight * scale;
+                
+                ctx.scale(scale, scale);
+                ctx.imageSmoothingEnabled = true;
+                ctx.imageSmoothingQuality = 'high';
+                ctx.drawImage(video, 0, 0, video.videoWidth, video.videoHeight);
+                ctx.scale(1/scale, 1/scale);
+                
+                log(`Canvas size: ${canvas.width}x${canvas.height}`);
+                
+                await testWithCurrentParams();
+                
+            } catch (error) {
+                log('Capture/Test error: ' + error.message);
+            }
+        }
+
+        // Test with current parameters
+        async function testWithCurrentParams() {
+            if (!ocrWorker) {
+                log('OCR not initialized');
+                return;
+            }
+
+            const params = {
+                tessedit_char_whitelist: 'ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789',
+                tessedit_pageseg_mode: document.getElementById('pagesegMode').value,
+                tessedit_ocr_engine_mode: document.getElementById('ocrEngineMode').value,
+                tessedit_do_invert: document.getElementById('doInvert').value,
+                textord_min_linesize: document.getElementById('minLineSize').value,
+                preserve_interword_spaces: '1'
+            };
+
+            log(`Testing with parameters: ${JSON.stringify(params)}`);
+            
+            try {
+                await ocrWorker.setParameters(params);
+                const { data: { text } } = await ocrWorker.recognize(canvas);
+                
+                const result = {
+                    params: params,
+                    text: text,
+                    timestamp: new Date().toLocaleTimeString()
+                };
+                
+                testResults.push(result);
+                log(`Result: "${text}"`);
+                
+                updateResults();
+                
+            } catch (error) {
+                log('Test error: ' + error.message);
+            }
+        }
+
+        // Test all modes
+        async function testAllModes() {
+            if (!ocrWorker) {
+                log('OCR not initialized');
+                return;
+            }
+
+            const modes = [6, 7, 8, 13];
+            const engines = [0, 1, 2, 3];
+            const inverts = [0, 1];
+
+            log('Testing all parameter combinations...');
+            
+            for (const mode of modes) {
+                for (const engine of engines) {
+                    for (const invert of inverts) {
+                        const params = {
+                            tessedit_char_whitelist: 'ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789',
+                            tessedit_pageseg_mode: mode.toString(),
+                            tessedit_ocr_engine_mode: engine.toString(),
+                            tessedit_do_invert: invert.toString(),
+                            textord_min_linesize: '0.5',
+                            preserve_interword_spaces: '1'
+                        };
+
+                        try {
+                            await ocrWorker.setParameters(params);
+                            const { data: { text } } = await ocrWorker.recognize(canvas);
+                            
+                            if (text && text.trim().length > 0) {
+                                const result = {
+                                    params: params,
+                                    text: text,
+                                    timestamp: new Date().toLocaleTimeString()
+                                };
+                                
+                                testResults.push(result);
+                                log(`Mode ${mode}, Engine ${engine}, Invert ${invert}: "${text}"`);
+                            }
+                            
+                        } catch (error) {
+                            log(`Error with Mode ${mode}, Engine ${engine}, Invert ${invert}: ${error.message}`);
+                        }
+                    }
+                }
+            }
+            
+            updateResults();
+        }
+
+        // Update results display
+        function updateResults() {
+            let display = `Total tests: ${testResults.length}\n\n`;
+            
+            testResults.forEach((result, index) => {
+                display += `${index + 1}. [${result.timestamp}] Mode: ${result.params.tessedit_pageseg_mode}, Engine: ${result.params.tessedit_ocr_engine_mode}, Invert: ${result.params.tessedit_do_invert}\n`;
+                display += `   Result: "${result.text}"\n\n`;
+            });
+            
+            results.textContent = display;
+            results.scrollTop = results.scrollHeight;
+        }
+
+        // Clear results
+        function clearResults() {
+            testResults = [];
+            results.textContent = 'Results cleared.';
+        }
+
+        // Event listeners
+        startBtn.addEventListener('click', startCamera);
+        stopBtn.addEventListener('click', stopCamera);
+        captureBtn.addEventListener('click', captureAndTest);
+
+        // Initialize
+        window.addEventListener('load', async () => {
+            await initOCR();
+        });
+    </script>
+</body>
+</html>

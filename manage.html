@@ -1,0 +1,176 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <meta name="theme-color" content="#667eea">
+    <title>车主管理系统</title>
+    <link rel="stylesheet" href="styles.css">
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+</head>
+<body>
+    <div class="container">
+        <header class="header">
+            <h1><i class="fas fa-users"></i> Owner Management</h1>
+            <p>Manage owner information, add, edit, and delete owner records</p>
+        </header>
+
+        <main class="main-content">
+            <!-- Action bar -->
+            <div class="action-bar">
+                <div class="search-section">
+                    <input type="text" id="searchInput" placeholder="Search owner name, code or license plate">
+                    <button id="searchBtn" class="btn btn-primary">
+                        <i class="fas fa-search"></i> Search
+                    </button>
+                </div>
+                <button id="addOwnerBtn" class="btn btn-primary">
+                    <i class="fas fa-plus"></i> Add Owner
+                </button>
+            </div>
+
+            <!-- Owners list -->
+            <div class="owners-list" id="ownersList">
+                <!-- Owner list will be dynamically filled by JavaScript -->
+            </div>
+
+            <!-- Loading state -->
+            <div id="loading" class="loading" style="display: none;">
+                <div class="spinner"></div>
+                <p>Loading owner information...</p>
+            </div>
+
+            <!-- Error message -->
+            <div id="errorMessage" class="error-message" style="display: none;">
+                <i class="fas fa-exclamation-triangle"></i>
+                <span id="errorText"></span>
+            </div>
+        </main>
+
+        <!-- Bottom navigation -->
+        <nav class="bottom-nav">
+            <a href="index.html" class="nav-item">
+                <i class="fas fa-camera"></i>
+                <span>Scan</span>
+            </a>
+            <a href="manage.html" class="nav-item active">
+                <i class="fas fa-users"></i>
+                <span>Manage</span>
+            </a>
+            <a href="logs.html" class="nav-item">
+                <i class="fas fa-history"></i>
+                <span>Logs</span>
+            </a>
+        </nav>
+    </div>
+
+    <!-- Add/Edit owner modal -->
+    <div id="ownerModal" class="modal" style="display: none;">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h2 id="modalTitle">Add Owner</h2>
+                <button id="closeModal" class="close-btn">
+                    <i class="fas fa-times"></i>
+                </button>
+            </div>
+            <div class="modal-body">
+                <form id="ownerForm">
+                    <input type="hidden" id="ownerId">
+                    
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label for="ownerCode">Owner Code *</label>
+                            <input type="text" id="ownerCode" required maxlength="20">
+                        </div>
+                        <div class="form-group">
+                            <label for="ownerName">Name *</label>
+                            <input type="text" id="ownerName" required maxlength="100">
+                        </div>
+                    </div>
+                    
+                    <div class="form-row">
+                            <div class="form-group">
+                                <label for="ownerPhone">Phone *</label>
+                                <input type="tel" id="ownerPhone" placeholder="e.g., 012-3456789" required maxlength="20">
+                            </div>
+                            <div class="form-group">
+                                <label for="ownerIdCard">ID Card *</label>
+                                <input type="text" id="ownerIdCard" placeholder="e.g., 123456-12-1234" required maxlength="20">
+                            </div>
+                    </div>
+                    
+                    <div class="form-group">
+                        <label for="ownerAddress">Address</label>
+                        <textarea id="ownerAddress" rows="2"></textarea>
+                    </div>
+                    
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label for="licensePlate">License Plate *</label>
+                            <input type="text" id="licensePlate" required maxlength="20">
+                        </div>
+                        <div class="form-group">
+                            <label for="vehicleType">Vehicle Type</label>
+                            <select id="vehicleType">
+                                <option value="">Please select</option>
+                                <option value="Sedan">Sedan</option>
+                                <option value="SUV">SUV</option>
+                                <option value="MPV">MPV</option>
+                                <option value="Truck">Truck</option>
+                                <option value="Motorcycle">Motorcycle</option>
+                                <option value="Other">Other</option>
+                            </select>
+                        </div>
+                    </div>
+                    
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label for="vehicleColor">Vehicle Color</label>
+                            <input type="text" id="vehicleColor" maxlength="20">
+                        </div>
+                        <div class="form-group">
+                            <label for="vehicleBrand">Vehicle Brand</label>
+                            <input type="text" id="vehicleBrand" maxlength="50">
+                        </div>
+                    </div>
+                    
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label for="vehicleModel">Vehicle Model</label>
+                            <input type="text" id="vehicleModel" maxlength="50">
+                        </div>
+                        <div class="form-group">
+                            <label for="registrationDate">Registration Date</label>
+                            <input type="date" id="registrationDate">
+                        </div>
+                    </div>
+                    
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label for="ownerStatus">Status</label>
+                            <select id="ownerStatus">
+                                <option value="active">Active</option>
+                                <option value="inactive">Inactive</option>
+                                <option value="suspended">Suspended</option>
+                            </select>
+                        </div>
+                    </div>
+                    
+                    <div class="form-group">
+                        <label for="ownerNotes">Notes</label>
+                        <textarea id="ownerNotes" rows="3"></textarea>
+                    </div>
+                </form>
+            </div>
+            <div class="modal-footer">
+                <button type="button" id="cancelBtn" class="btn btn-secondary">Cancel</button>
+                <button type="button" id="saveBtn" class="btn btn-primary">Save</button>
+            </div>
+        </div>
+    </div>
+
+    <script src="manage.js"></script>
+</body>
+</html>

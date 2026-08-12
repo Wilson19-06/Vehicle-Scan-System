@@ -1,0 +1,90 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Security System - Access Logs</title>
+    <link rel="stylesheet" href="styles.css">
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+</head>
+<body>
+    <div class="container">
+        <header class="header">
+            <h1><i class="fas fa-history"></i> Access Logs</h1>
+            <p>View system access records and owner query history</p>
+        </header>
+
+        <main class="main-content">
+            <!-- Filter section -->
+            <div class="filter-section">
+                <div class="filter-row">
+                    <div class="filter-group">
+                        <label for="dateFrom">Start Date:</label>
+                        <input type="date" id="dateFrom">
+                    </div>
+                    <div class="filter-group">
+                        <label for="dateTo">End Date:</label>
+                        <input type="date" id="dateTo">
+                    </div>
+                    <div class="filter-group">
+                        <label for="accessType">Access Type:</label>
+                        <select id="accessType">
+                            <option value="">All</option>
+                            <option value="scan">Scan</option>
+                            <option value="manual">Manual</option>
+                        </select>
+                    </div>
+                    <div class="filter-group">
+                        <button id="filterBtn" class="btn btn-primary">
+                            <i class="fas fa-filter"></i> Filter
+                        </button>
+                        <button id="resetBtn" class="btn btn-secondary">
+                            <i class="fas fa-undo"></i> Reset
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Statistics section -->
+            <div class="stats-section" id="statsSection">
+                <!-- Statistics will be dynamically filled by JavaScript -->
+            </div>
+
+            <!-- Logs list -->
+            <div class="logs-list" id="logsList">
+                <!-- Logs list will be dynamically filled by JavaScript -->
+            </div>
+
+            <!-- Loading state -->
+            <div id="loading" class="loading" style="display: none;">
+                <div class="spinner"></div>
+                <p>Loading access logs...</p>
+            </div>
+
+            <!-- Error message -->
+            <div id="errorMessage" class="error-message" style="display: none;">
+                <i class="fas fa-exclamation-triangle"></i>
+                <span id="errorText"></span>
+            </div>
+        </main>
+
+        <!-- Bottom navigation -->
+        <nav class="bottom-nav">
+            <a href="index.html" class="nav-item">
+                <i class="fas fa-camera"></i>
+                <span>Scan</span>
+            </a>
+            <a href="manage.html" class="nav-item">
+                <i class="fas fa-users"></i>
+                <span>Manage</span>
+            </a>
+            <a href="logs.html" class="nav-item active">
+                <i class="fas fa-history"></i>
+                <span>Logs</span>
+            </a>
+        </nav>
+    </div>
+
+    <script src="logs.js?v=20260812"></script>
+</body>
+</html>
